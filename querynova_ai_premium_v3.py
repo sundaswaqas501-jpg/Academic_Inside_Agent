@@ -32,7 +32,6 @@ if "theme" not in st.session_state:
 with st.sidebar:
     st.markdown("## ✨ QueryNova AI")
     st.caption("INTELLIGENT DATA ASSISTANT")
-    st.markdown("**Built by Sundas Waqas**")
     st.session_state.theme = st.radio(
         "Appearance", ["Dark", "Light"],
         index=0 if st.session_state.theme == "Dark" else 1,
@@ -136,7 +135,22 @@ div.stDownloadButton > button:hover {{ filter: brightness(1.08); transform: tran
   border-top:1px solid {border}; color:{muted}; line-height:1.8;
 }}
 .qn-footer strong {{color:{text};}}
-[data-testid="stAlert"] {{border-radius:14px;}}
+html, :root {{ color-scheme: {'dark' if dark else 'light'}; }}
+[data-testid="stHeader"] {{ background: {bg} !important; }}
+[data-testid="stHeader"] * {{ color: {text} !important; }}
+[data-testid="stAlert"], [data-testid="stAlertContainer"] {{
+  background: {panel2} !important; border: 1px solid {border}; border-radius: 14px;
+}}
+[data-testid="stAlert"] *, [data-testid="stAlertContainer"] * {{ color: {text} !important; }}
+[data-baseweb="input"], [data-baseweb="input"] > div, [data-baseweb="base-input"],
+[data-baseweb="select"] > div {{
+  background: {panel} !important; color: {text} !important; border-color: {border} !important;
+}}
+[data-baseweb="input"] button {{ background: transparent !important; }}
+[data-testid="stChatInput"], [data-testid="stChatInput"] > div {{
+  background: {panel} !important; border-radius: 13px;
+}}
+[data-testid="stBottom"], [data-testid="stBottom"] > div {{ background: {bg} !important; }}
 </style>
 """, unsafe_allow_html=True)
 
@@ -627,13 +641,12 @@ with guide_tab:
         "- Use only data you are authorized to access."
     )
     st.markdown("### Product details")
-    st.markdown("**QueryNova AI**  \nAsk Data. Discover Intelligence.  \n**Built by Sundas Waqas**")
+    st.markdown("**QueryNova AI**  \nAsk Data. Discover Intelligence.")
 
 st.markdown(
     "<div class='qn-footer'>"
     "<strong>QueryNova AI</strong> &nbsp;·&nbsp; Ask Data. Discover Intelligence.<br>"
-    "A smarter way to explore your data.<br>"
-    "<strong>Built by Sundas Waqas</strong>"
+    "A smarter way to explore your data."
     "</div>",
     unsafe_allow_html=True,
 )
