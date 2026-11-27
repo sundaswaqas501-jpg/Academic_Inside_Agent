@@ -194,25 +194,6 @@ def get_students():
         return pd.read_sql_query("SELECT * FROM student ORDER BY student_id", connection)
 
 
-@st.cache_data(ttl=60, show_spinner=False)
-def get_course_stats():
-    with closing(get_connection()) as connection:
-        return pd.read_sql_query(
-            'SELECT "class" AS course, COUNT(*) AS students, ROUND(AVG(marks),1) AS average_marks, '
-            'ROUND(AVG(attendance_pct),1) AS average_attendance FROM student '
-            'GROUP BY "class" ORDER BY average_marks DESC', connection)
-
-
-@st.cache_data(ttl=60, show_spinner=False)
-def get_attendance_bands():
-    with closing(get_connection()) as connection:
-        return pd.read_sql_query(
-            "SELECT CASE WHEN attendance_pct < 65 THEN 'Below 65%' "
-            "WHEN attendance_pct < 80 THEN '65–79%' ELSE '80% and above' END AS attendance_band, "
-            "COUNT(*) AS students FROM student GROUP BY attendance_band ORDER BY students DESC",
-            connection)
-
-
 def auto_chart(df):
     """Show a bar chart when the result is one label column + one numeric column."""
     if df is None or df.shape[1] < 2 or not 2 <= len(df) <= 30:
@@ -456,8 +437,8 @@ c2.metric("Courses", int(metrics["courses"]))
 c3.metric("Average marks", f"{metrics['avg_marks']}/100")
 c4.metric("Average attendance", f"{metrics['avg_attendance']}%")
 
-ask_tab, insights_tab, explorer_tab, guide_tab = st.tabs([
-    "💬 Ask QueryNova", "📈 AI Insights", "🗂️ Database Explorer", "🛡️ About & Safety"
+ask_tab, explorer_tab, guide_tab, analytics_tab = st.tabs([
+    "💬 Ask QueryNova", "🗂️ Database Explorer", "🛡️ About & Safety", "📊 Academic Analytics"
 ])
 
 with ask_tab:
@@ -571,37 +552,6 @@ with ask_tab:
         except RuntimeError as error:
             d2.info(str(error))
 
-with insights_tab:
-    st.subheader("Database insights")
-    st.caption("These charts are calculated directly from the SQLite database.")
-    by_course = get_course_stats()
-    attendance = get_attendance_bands()
-    students_df = get_students()
-
-    if not by_course.empty:
-        best = by_course.iloc[0]
-        weakest_att = by_course.sort_values("average_attendance").iloc[0]
-        k1, k2 = st.columns(2)
-        k1.metric("Highest average marks", f"{best['course']}", f"{best['average_marks']}/100")
-        k2.metric("Lowest average attendance", f"{weakest_att['course']}", f"{weakest_att['average_attendance']}%",
-                  delta_color="inverse")
-
-    left, right = st.columns(2)
-    with left:
-        st.markdown("#### Average marks by course")
-        st.bar_chart(by_course, x="course", y="average_marks", color=accent, use_container_width=True)
-    with right:
-        st.markdown("#### Attendance distribution")
-        st.bar_chart(attendance, x="attendance_band", y="students", color=accent2, use_container_width=True)
-
-    if {"attendance_pct", "marks"}.issubset(students_df.columns):
-        st.markdown("#### Attendance vs marks (each dot is a student)")
-        st.scatter_chart(students_df, x="attendance_pct", y="marks", color=accent, use_container_width=True)
-
-    st.markdown("#### Course performance table")
-    st.dataframe(by_course, hide_index=True, use_container_width=True)
-    st.caption("Charts summarize the available classroom records; they do not establish causes or predict future performance.")
-
 with explorer_tab:
     st.subheader("Explore your database")
     table = get_students()
@@ -643,6 +593,20 @@ with guide_tab:
     st.markdown("### Product details")
     st.markdown("**QueryNova AI**  \nAsk Data. Discover Intelligence.")
 
+with analytics_tab:
+    st.subheader("Academic Analytics")
+    # ASSIGNMENT TAB #4 - write this dashboard yourself (Python + Pandas + Streamlit):
+    #   1) Course-wise Student Marks
+    #   2) Attendance Comparison
+    conn = get_connection()
+    df = pd.read_sql_query('SELECT "Class", Marks, Attendance_pct FROM Student', conn)
+    st.dataframe(df)
+    course = st.selectbox("Select course", df["class"].unique())
+    filtered = df[df["class"] == course]
+    st.bar_chart(filtered, y="marks")
+    st.subheader("Attendance Comparison")
+    avg_att = df.groupby("class")["attendance_pct"].mean()
+    st.bar_chart(avg_att)
 st.markdown(
     "<div class='qn-footer'>"
     "<strong>QueryNova AI</strong> &nbsp;·&nbsp; Ask Data. Discover Intelligence.<br>"
